@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spoonbill Boat Tours (sample design)</title>
+<meta name="description" content="Sample website for a made-up boat tour. Departure times come from the real tide, and people pick their own seats.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../img/icon.png">
+<link rel="preload" href="fonts/shrikhand.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Shrikhand;src:url(fonts/shrikhand.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Overpass;src:url(fonts/overpass.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Source Serif 4";src:url(fonts/serif-italic.woff2) format("woff2");font-weight:500;font-style:italic;font-display:swap}
+:root{color-scheme:light;--mag:#c4186c;--deep:#7d0b43;--ink:#1c2b33;--buff:#f2dfa6;--sky:#8cc6e6;--soft:#4a5b64}
+*{box-sizing:border-box;min-width:0;margin:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:#fff;color:var(--ink);font:18px/1.5 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.sh{font-family:Shrikhand,Georgia,serif;font-weight:400;line-height:1.02;letter-spacing:-.005em;text-wrap:balance}
+h2{font-size:clamp(42px,6vw,88px);color:var(--mag)}
+h3{font-size:22px;font-weight:800;line-height:1.2}
+p{text-wrap:pretty}a{color:inherit}.k{font-kerning:none}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;box-shadow:0 0 0 3px #fff}
+.wrap{width:min(1280px,100% - 64px);margin-inline:auto}
+.sample{background:#fff;font-size:14px;line-height:1.3;text-align:center;padding:10px 16px 8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:14px 28px 11px;border:0;border-radius:28px;background:var(--mag);color:#fff;font-weight:800;font-size:18px;line-height:1.2;text-decoration:none;transition:background .2s,transform .15s}
+.btn:hover{background:var(--deep)}.btn:active{transform:translateY(1px)}
+.btn.line{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}.btn.line:hover{background:var(--ink);color:#fff}
+
+/* ---------- hero ---------- */
+.hero{position:relative;height:calc(100svh - 36px);min-height:660px;max-height:1080px;overflow:hidden;background:#caa0b0;color:#3f0a27}
+.hero picture img,.hero canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.hero picture img{object-position:62% 100%}
+.hero canvas{opacity:0;transition:opacity .6s}.hero canvas.up{opacity:1}
+.top{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:22px clamp(20px,3.4vw,52px)}
+.mark{display:flex;align-items:center;gap:10px;text-decoration:none;font:400 25px/1 Shrikhand,serif}
+.mark svg{width:50px;height:44px;flex:none}.nm{font-weight:400;white-space:nowrap}
+.top nav{display:flex;align-items:center;gap:32px;font-weight:700}
+.top nav a{text-decoration:none;padding:10px 0 7px}.top nav a:hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.top nav .btn{min-height:48px;padding:12px 22px 9px;font-size:17px}.top nav .btn:hover{text-decoration:none}
+.say{position:relative;z-index:2;padding:clamp(4px,2.4vh,34px) clamp(20px,3.4vw,52px) 0}
+h1{font-size:clamp(50px,min(9.8vw,15svh),150px);line-height:.94}
+.say{display:grid;grid-template-columns:auto minmax(230px,1fr);align-items:end;gap:0 clamp(28px,3.6vw,64px)}
+.say p{font-size:clamp(18px,1.55vw,23px);line-height:1.42;font-weight:600;max-width:17.5em;padding-bottom:.55em}
+.now{position:absolute;left:0;right:0;bottom:-1px;z-index:2;height:clamp(150px,21vh,200px);color:var(--ink)}
+.now svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.now text{font:700 15px Overpass;fill:var(--ink)}.now text.t{font-weight:500;fill:var(--soft)}
+.now .you{font-weight:800;fill:var(--mag);font-size:17px}
+
+/* ---------- chart ---------- */
+.tide{padding:46px 0 0}
+.tide .wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px 64px;align-items:end;padding-bottom:40px}
+.tide .wrap p{font-size:20px;line-height:1.45}
+.board{display:grid;grid-template-columns:420px minmax(0,1fr);grid-template-rows:auto 1fr;height:max(760px,min(100svh,980px));border-block:3px solid var(--ink)}
+.trips{grid-column:1;grid-row:1;background:var(--buff);padding:26px 30px 0;display:grid;gap:8px}
+.trips button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:baseline;text-align:left;border:0;background:rgba(255,255,255,.55);border-radius:8px;padding:14px 18px 11px;line-height:1.25}
+.trips b{font:400 25px/1.1 Shrikhand,serif;color:var(--ink)}
+.trips span{font-weight:700}
+.trips button[aria-pressed=true]{background:var(--mag);color:#fff}.trips button[aria-pressed=true] b{color:#fff}
+.trips button:not([aria-pressed=true]):hover{background:#fff}
+.plan{grid-column:1;grid-row:2;background:var(--buff);padding:18px 30px 24px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+.plan>p{font-size:18px;line-height:1.45}
+.days{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;background:#fff;border-radius:8px;text-align:center;font-weight:800;font-size:19px}
+.days button{height:52px;border:0;background:none;border-radius:8px;display:grid;place-items:center}.days button:hover:not(:disabled){background:#eef3f5}.days button:disabled{opacity:.3;cursor:default}
+.days svg{width:20px;height:20px}
+.leave{font-size:18px;line-height:1.4;margin-top:4px}.leave b{display:block;font:400 clamp(44px,4vw,60px)/1.12 Shrikhand,serif;color:var(--deep);margin-bottom:4px}
+.slide .hl{transition:opacity .15s}
+.leave .times{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}
+.leave .times button{border:2px solid var(--deep);border-radius:24px;background:none;padding:7px 16px 4px;font-weight:800;color:var(--deep)}.leave .times button[aria-pressed=true]{background:var(--deep);color:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto;padding-top:10px}.row .btn{padding-inline:12px}
+.map{grid-column:2;grid-row:1/3;position:relative;overflow:hidden;background:#f4fafd}
+.map canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.read{position:absolute;left:20px;top:34px;z-index:3;background:#fff;border-radius:8px;box-shadow:0 6px 22px rgba(20,40,60,.22);padding:12px 18px 8px;line-height:1.25;font-variant-numeric:tabular-nums}
+.read b{display:block;font:400 30px/1.1 Shrikhand,serif}
+.read,.legend{transition:opacity .25s}.legend{position:absolute;right:18px;bottom:calc(var(--sl) + 18px);z-index:3;font-size:14px;line-height:1.35;background:#fff;border-radius:6px;padding:8px 12px 5px;max-width:264px}
+.map{--sl:148px}
+.slide{position:absolute;left:0;right:0;bottom:0;height:var(--sl);z-index:3;background:#fff;border-top:2px solid var(--ink);touch-action:pan-y;cursor:ew-resize;user-select:none;-webkit-user-select:none}
+.slide svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.slide text{font:700 14px Overpass;fill:var(--ink)}.slide text.t{font-weight:500;fill:var(--soft)}
+.slide input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;pointer-events:none}
+.slide:has(input:focus-visible){outline:3px solid var(--mag);outline-offset:-3px}
+
+/* ---------- seats ---------- */
+.seats{background:var(--sky);padding:92px 0 84px;overflow:hidden}
+.seats .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:0 40px;align-items:center}
+.seats h2{color:#5b0a35}
+.seats .wrap>div:first-child p{font-size:19px;margin-top:18px}
+.spin{position:relative;touch-action:pan-y;cursor:grab;margin:-2.6vw -7vw -2vw -3.4vw}.spin:active{cursor:grabbing}
+.spin canvas{display:block;width:100%;aspect-ratio:1320/826}
+.spin.hot{cursor:pointer}
+.spin .hint{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);background:#fff;border-radius:20px;padding:7px 18px 4px;font-weight:700;font-size:16px;white-space:nowrap;transition:opacity .4s}
+.nums{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:22px;max-width:380px}
+.nums button{height:48px;border:0;border-radius:8px;background:rgba(255,255,255,.72);font-weight:800;padding-top:4px}
+.nums button[aria-pressed=true]{background:var(--mag);color:#fff}
+.nums small{grid-column:1/-1;font-size:15px;font-weight:600;line-height:1.3;padding-top:4px}
+.sum{margin-top:18px;font-size:19px;font-weight:700;min-height:3em}
+
+/* ---------- boarding card ---------- */
+.book{background:var(--mag);color:#fff;padding:96px 0 104px}
+.book h2{color:#fff}
+.book .wrap>p{font-size:20px;margin:14px 0 36px;max-width:34em}
+.card{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);background:#fff;color:var(--ink);border-radius:16px;filter:drop-shadow(0 18px 30px rgba(60,0,30,.35))}
+.card>div{padding:34px 40px 32px}
+.stub{border-left:3px dashed #c9d3d8;position:relative;background:var(--buff);border-radius:0 16px 16px 0;display:flex;flex-direction:column;gap:14px}
+.stub::before,.stub::after{content:"";position:absolute;left:-17px;width:30px;height:30px;border-radius:50%;background:var(--mag)}.stub::before{top:-15px}.stub::after{bottom:-15px}
+.card .sh{font-size:clamp(28px,3vw,42px);color:var(--mag)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 24px;margin:20px 0 24px}
+.facts dt{font-size:15px;color:var(--soft);line-height:1.2}.facts dd{font-weight:800;font-size:21px;line-height:1.25}
+.card svg.mini{display:block;width:100%;height:96px;overflow:visible}
+.card svg.mini text{font:600 13px Overpass;fill:var(--soft)}
+.f{display:block}.f span{display:block;font-weight:700;font-size:16px;margin-bottom:3px}
+.f input{width:100%;min-height:50px;border:2px solid var(--ink);border-radius:8px;background:#fff;padding:12px 14px 8px;font-size:18px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}
+.stub .big{font:400 clamp(44px,4.6vw,64px)/1 Shrikhand,serif}
+.stub .btn{margin-top:auto}.stub output{font-size:16px;line-height:1.4;font-weight:600}
+
+/* ---------- questions, footer ---------- */
+.asks{padding:96px 0 100px}.asks dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 64px;margin-top:34px}
+.asks dt{font-weight:800;font-size:22px;line-height:1.25;margin-bottom:4px}
+footer{background:var(--ink);color:#fff;padding:70px 0 60px}
+footer .wrap{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1.1fr) minmax(0,1fr);gap:34px 48px}
+footer .sh{font-size:clamp(40px,4.3vw,62px);color:#ff9ac4;text-decoration:none;white-space:nowrap;display:inline-block}
+footer h3{font-size:18px;margin-bottom:4px}
+footer small{grid-column:1/-1;font-size:15px;line-height:1.5;color:#c6d3da;border-top:1px solid #46565f;padding-top:20px}
+.bar{display:none}
+
+@media(max-width:1180px){.board{grid-template-columns:360px minmax(0,1fr)}.trips{padding:20px 20px 0}.plan{padding:16px 20px 20px}.trips b{font-size:22px}}
+@media(max-width:940px){
+  body{font-size:17px}
+  .wrap{width:calc(100% - 40px)}
+  .top nav a:not(.btn){display:none}.top nav .btn{min-height:44px;padding:11px 18px 8px}.mark{font-size:21px;gap:8px}.mark svg{width:42px;height:37px}
+  .top{padding:14px 18px}.say{display:block;padding:6px 20px 0}.say p{margin-top:14px;padding:0;max-width:33em}
+  h1{font-size:clamp(44px,min(14.9vw,13svh),128px)}
+  .hero{max-height:900px;min-height:600px}.hero picture img{object-position:50% 100%}
+  .tide{padding-top:34px}.tide .wrap{grid-template-columns:minmax(0,1fr);padding-bottom:24px}.tide .wrap p{font-size:18px}
+  .board{display:flex;flex-direction:column;height:auto}
+  .trips{order:0;grid-template-columns:repeat(3,minmax(0,1fr));padding:12px 12px;gap:6px}
+  .trips button{display:block;padding:11px 10px 8px}.trips b{font-size:clamp(17px,4.6vw,24px);display:block;line-height:1.05}.trips span{font-size:15px;display:block;margin-top:4px}
+  .map{order:1;height:min(70svh,640px);min-height:440px;--sl:124px}.plan{order:2;overflow:visible;padding:18px 20px 24px}
+  .read{left:12px;top:26px;padding:9px 14px 5px}.read b{font-size:24px}.legend{display:none}
+  .seats{padding:60px 0 56px}.seats .wrap{grid-template-columns:minmax(0,1fr)}.spin{order:-1;margin:0 -30px 10px}.seats h2{margin-top:6px}.nums{max-width:none}
+  .seats .wrap{display:flex;flex-direction:column;align-items:stretch}
+  .book{padding:64px 0 74px}.card{grid-template-columns:minmax(0,1fr)}.card>div{padding:26px 24px}
+  .stub{border-left:0;border-top:3px dashed #c9d3d8;border-radius:0 0 16px 16px}.stub::before,.stub::after{top:-17px;bottom:auto}.stub::before{left:-15px}.stub::after{left:auto;right:-15px}
+  .asks{padding:64px 0 66px}.asks dl{grid-template-columns:minmax(0,1fr);gap:22px}
+  footer{padding:54px 0 110px}footer .wrap{grid-template-columns:1fr 1fr}footer .wrap>div:first-child{grid-column:1/-1}footer .sh{font-size:clamp(32px,10.6vw,60px)}
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:1fr 1.6fr;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -6px 22px rgba(0,0,0,.18);transform:translateY(110%);transition:transform .3s}.bar.on{transform:none}
+  .bar a{min-height:50px;font-size:17px}
+}
+@media(max-width:430px){.mark span{display:none}.mark{font-size:26px}}
+@media(max-width:520px){.facts{grid-template-columns:1fr 1fr;gap:16px}.two{grid-template-columns:minmax(0,1fr)}.facts dd{font-size:19px}.now text{font-size:13px}.now .you{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}html{scroll-behavior:auto}}
+.sample .back{color:inherit;font-weight:700;white-space:nowrap;display:inline-block;padding:3px 0;text-underline-offset:3px}
+</style>
+</head>
+<body>
+<p class="sample"><b>Sample design.</b> Spoonbill Boat Tours is not a real business. <a class="back" href="../">Back to the portfolio</a></p>
+
+<section class="hero" id="top">
+  <picture><source media="(max-aspect-ratio:1/1)" srcset="img/marsh-tall.webp"><img src="img/marsh.webp" alt="A white and pink tour launch under a scalloped canopy on a calm marsh creek at sunset" fetchpriority="high"></picture>
+  <canvas id="marsh"></canvas>
+  <header class="top">
+    <a class="mark" href="#top"><svg viewBox="0 0 50 44" aria-hidden="true"><path d="M35.500 12.500C45 14 46.500 22 41 28c-4 4.400-5.500 8.500-4.500 16" fill="none" stroke="#c4186c" stroke-width="9.500"/><circle cx="35" cy="12.300" r="8.300" fill="#c4186c"/><path fill="#c4186c" d="M33 5.500 30 18.500c-3.600 2-8.400 4.800-12.300 8.300-1.300 3.600-4.500 7.600-8.700 9.300-3.600 1.500-6.800.6-7.900-1.900-1.200-2.600.2-6 3.300-8.300 3.500-2.600 7.800-3.500 11.200-2.900C20.500 18.500 26.500 12 33 5.500Z"/><path d="M8.500 30.800C16 26.500 23 20.500 29.500 14.200" fill="none" stroke="#7d0b43" stroke-width="1.300" stroke-linecap="round" opacity=".55"/><circle cx="36" cy="11" r="2.300" fill="#fff"/><circle cx="36" cy="11" r="1.150" fill="#1c2b33"/></svg><b class="nm">Spoonbill<span> Boat Tours</span></b></a>
+    <nav aria-label="Main"><a href="#tide">Trips</a><a href="#seats">The boat</a><a href="tel:+19045550186">(904) 555-0186</a><a class="btn" href="#book">Book</a></nav>
+  </header>
+  <div class="say"><h1>We leave<br>on the <span class="k">tide.</span></h1><p>Two-hour boat tours from Fernandina Harbor, up into the marsh and along Cumberland Island. Twelve seats, so everyone gets a rail.</p></div>
+  <div class="now" id="now" role="img"></div>
+</section>
+
+<section class="tide" id="tide">
+  <div class="wrap"><h2>When does the boat leave?</h2><p>The water here rises and falls about six feet, twice a day. Choose a trip, then drag the tide and watch the harbor fill and drain.</p></div>
+  <div class="board">
+    <div class="trips" id="trips" role="group" aria-label="Trips"></div>
+    <div class="map" id="map"><div class="read" id="read" aria-live="off"></div><p class="legend">Real chart, real tide for the day shown. Not for navigation.</p>
+      <div class="slide" id="slide"><svg aria-hidden="true"></svg><input type="range" id="clock" min="0" max="1080" step="10" value="480" aria-label="Time of day"></div></div>
+    <div class="plan"><p id="about"></p>
+      <div class="days"><button type="button" id="prev" aria-label="Day before"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12.500 4 6.500 10l6 6"/></svg></button><span id="day"></span><button type="button" id="next" aria-label="Day after"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m7.500 4 6 6-6 6"/></svg></button></div>
+      <div class="leave" id="leave"></div>
+      <div class="row"><button class="btn line" type="button" id="run">Run the trip</button><a class="btn" href="#seats">Pick seats</a></div>
+    </div>
+  </div>
+</section>
+
+<section class="seats" id="seats"><div class="wrap">
+  <div><h2>Pick your seats.</h2><p id="side"></p><div class="nums" id="nums" role="group" aria-label="Seats"></div><p class="sum" id="sum" role="status"></p></div>
+  <div class="spin" id="spin"><canvas id="boat" width="1320" height="826" role="img" aria-label="The boat with its canopy ghosted. Drag to turn it, tap a cushion to take that seat."></canvas><div class="hint" id="hint">Drag to turn. Tap a cushion.</div></div>
+</div></section>
+
+<section class="book" id="book"><div class="wrap">
+  <h2>Your boarding card</h2><p>It fills itself in as you choose. Send it and we hold the seats until we talk.</p>
+  <div class="card"><div>
+      <p class="sh" id="c-trip"></p><dl class="facts" id="facts"></dl><svg class="mini" id="mini" aria-hidden="true"></svg>
+      <div class="two"><label class="f"><span>Your name</span><input id="f-name" autocomplete="name"></label><label class="f"><span>Phone</span><input id="f-phone" type="tel" autocomplete="tel"></label></div>
+    </div><div class="stub"><h3 id="c-seats"></h3><p class="big" id="c-cost"></p><p>Pay at the dock. If the weather turns, you pay nothing.</p><button class="btn" type="button" id="send">Hold these seats</button><output id="sent" role="status"></output></div></div>
+</div></section>
+
+<section class="asks"><div class="wrap"><h2>Before you come down</h2><dl>
+  <div><dt>What if it storms?</dt><dd>We call by 7 that morning, or as soon as the radar says so. You pick another tide or you pay nothing.</dd></div>
+  <div><dt>What should I bring?</dt><dd>A hat, water and a layer. It feels cooler out there once the boat is moving.</dd></div>
+  <div><dt>Can the kids come?</dt><dd>Yes, from two years old. We carry life jackets in small sizes, and kids wear them the whole way.</dd></div>
+  <div><dt>Will we see horses?</dt><dd>Often. They are wild, so we can't promise, but we know where to look.</dd></div>
+</dl></div></section>
+
+<footer><div class="wrap">
+  <div><h3>Call the dock</h3><a class="sh" href="tel:+19045550186">(904) 555-0186</a></div>
+  <div><h3>Where</h3><p>The harbor dock at the foot of Centre Street, Fernandina Beach</p></div>
+  <div><h3>When</h3><p>Every day the tide allows, sunrise to sunset</p></div>
+  <small>Sample design, not a real business. The name, phone number, prices and rules are invented. The chart is drawn from NOAA electronic chart data and the tides from NOAA harmonic constants for Fernandina Beach. Do not use either to navigate. Every picture was made for this page.</small>
+</div></footer>
+<div class="bar" id="bar"><a class="btn line" href="tel:+19045550186">Call</a><a class="btn" href="#book">Book</a></div>
+<script src="tide.js"></script><script src="chart.js"></script><script src="site.js"></script>
+</body>
+</html>

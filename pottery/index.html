@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pinch &amp; Pull Studio (sample design)</title>
+<meta name="description" content="Sample website for a made-up pottery studio. Shape a pot, glaze it, fire it, then pick a class.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../img/icon.png">
+<link rel="preload" href="fonts/bagel.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Bagel;src:url(fonts/bagel.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Karla;src:url(fonts/karla.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{color-scheme:light;--cobalt:#2747b8;--deep:#16297a;--butter:#f4ca45;--porc:#eef0ee;--char:#232428;--cel:#a9c8b0;--soft:#565960}
+*{box-sizing:border-box;min-width:0;margin:0}[hidden]{display:none!important}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{background:var(--porc);color:var(--char);font:18px/1.5 Karla,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.bg{font-family:Bagel,"Arial Rounded MT Bold",system-ui,sans-serif;font-weight:400;line-height:.98;letter-spacing:-.012em;text-wrap:balance}
+h2{font-size:clamp(42px,5.4vw,82px)}
+h3{font-size:21px;font-weight:800;line-height:1.2}
+p{text-wrap:pretty}a{color:inherit}button,input,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--char);outline-offset:3px;box-shadow:0 0 0 3px #fff}
+.wrap{width:min(1280px,100% - 64px);margin-inline:auto}
+.sample{background:#fff;font-size:14px;line-height:1.3;text-align:center;padding:9px 16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:12px 26px;border:0;border-radius:16px;background:var(--cobalt);color:#fff;font-weight:800;font-size:18px;line-height:1.2;text-decoration:none;transition:background .2s,color .2s,transform .15s}
+.btn:hover{background:var(--deep)}.btn:active{transform:translateY(1px)}.btn:disabled{opacity:.45;cursor:default}
+.btn.butter{background:var(--butter);color:var(--char)}.btn.butter:hover{background:#ffe08a}
+.btn.line{background:none;color:var(--char);box-shadow:inset 0 0 0 2px var(--char)}.btn.line:hover{background:var(--char);color:#fff}
+.live{position:absolute;display:block;z-index:2;pointer-events:none;opacity:0;transition:opacity .35s}.live.up{opacity:1}
+
+/* ---------- the wheel ---------- */
+.hero{position:relative;height:calc(100svh - 36px);min-height:560px;max-height:1120px;overflow:hidden;background:#2f49b9;color:#fff}
+.scene{position:absolute;inset:0;user-select:none;-webkit-user-select:none}
+.scene img,.panel img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.scene img{object-position:var(--fx,72%) var(--fy,100%)}
+@media(max-aspect-ratio:1/1){.scene{--fx:50%}.scene::after{content:"";position:absolute;inset:0 0 auto;height:58%;pointer-events:none;z-index:1;background:linear-gradient(#2f49b973 0,#2f49b973 66%,#2f49b900)}.say p{text-shadow:0 0 14px #1d3192,0 0 5px #1d3192b0}}
+.scene .touch{position:absolute;touch-action:none;cursor:grab;z-index:3;border-radius:40px}.scene .touch.on{cursor:grabbing}
+.hands{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.hands i{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #fff;background:rgba(255,255,255,.22);opacity:0;transition:opacity .25s,scale .15s;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.hands.show i{opacity:1}.hands.down i{scale:.74;background:rgba(255,255,255,.55)}
+.top{position:relative;z-index:6;display:flex;align-items:center;justify-content:space-between;padding:20px clamp(20px,3.4vw,52px)}
+.mark{display:flex;align-items:center;gap:12px;text-decoration:none;font:400 27px/1 Bagel,sans-serif;letter-spacing:-.01em}.mark svg{width:42px;height:42px;flex:none}
+.top nav{display:flex;align-items:center;gap:30px;font-weight:700}.top nav a:not(.btn){text-decoration:none;padding:10px 0}.top nav a:not(.btn):hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}.top nav .btn{min-height:46px;padding:10px 20px;font-size:17px;border-radius:14px}
+.say{position:relative;z-index:5;padding:clamp(6px,3.4vh,44px) clamp(20px,3.4vw,52px) 0;pointer-events:none;max-width:60%}.say a{pointer-events:auto}
+h1{font-size:clamp(58px,min(10.4vw,19svh),178px);line-height:.88}
+.say p{font-size:clamp(18px,1.5vw,22px);line-height:1.42;font-weight:500;max-width:23.500em;margin-top:clamp(14px,2.6vh,28px)}
+.bench{position:absolute;z-index:6;right:clamp(14px,2vw,32px);bottom:clamp(14px,2vw,28px);display:flex;align-items:center;gap:8px;background:#fff;color:var(--char);border-radius:22px;padding:9px;box-shadow:0 12px 34px rgba(10,16,50,.35)}
+.bench .btn{min-height:48px;padding:10px 18px;font-size:17px;border-radius:14px}
+.bench .shape{border:0;background:var(--porc);border-radius:14px;min-height:48px;padding:0 15px;font-weight:700;font-size:17px}.bench .shape:hover{background:#dfe4e0}
+.meas{padding:0 14px 0 12px;font-size:16px;line-height:1.2;min-width:172px;font-variant-numeric:tabular-nums}.meas b{display:block;font-size:18px;font-weight:800}
+.hint{position:absolute;z-index:5;background:#fff;color:var(--char);font-weight:800;font-size:18px;line-height:1.2;border-radius:16px;padding:12px 18px;pointer-events:none;transform:translate(-50%,-100%);white-space:nowrap;transition:opacity .35s;opacity:0;box-shadow:0 8px 24px rgba(10,16,50,.3)}
+.hint::after{content:"";position:absolute;left:50%;bottom:-8px;width:18px;height:18px;margin-left:-9px;background:#fff;transform:rotate(45deg);border-radius:3px}.hint.on{opacity:1}
+
+/* ---------- glaze and fire ---------- */
+.glaze{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);background:var(--porc);min-height:min(100svh,940px)}
+.panel{position:relative;overflow:hidden;background:#5f9477;min-height:560px}
+.panel img{object-position:50% 68%}.panel .kiln{opacity:0}
+.temp{position:absolute;left:clamp(18px,2.6vw,40px);top:clamp(16px,2.4vw,36px);z-index:4;color:#fff;transition:opacity .3s;opacity:0}.temp b{display:block;font:400 clamp(56px,7vw,112px)/.9 Bagel,sans-serif;font-variant-numeric:tabular-nums}.temp span{display:block;margin-top:10px;font-weight:700;font-size:20px;line-height:1.25}.temp{text-shadow:0 0 22px #471400d9,0 0 7px #471400b3}.temp.on{opacity:1}
+.pick{padding:clamp(34px,4.4vw,72px) clamp(22px,3.6vw,60px) clamp(30px,3.6vw,56px);display:flex;flex-direction:column;gap:18px;justify-content:center}
+.pick h2{color:var(--cobalt);font-size:clamp(40px,4.5vw,68px)}
+.tiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 2px;margin:2px -6px}
+.tiles button{border:0;background:none;padding:0;aspect-ratio:105/150;border-radius:12px;transition:transform .2s cubic-bezier(.3,1.6,.5,1);transform-origin:50% 12%}
+.tiles img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.tiles button:hover{transform:rotate(-3deg)}.tiles button[aria-checked=true]{background:#fff;box-shadow:0 0 0 3px var(--cobalt)}.tiles button[aria-checked=true]:hover{transform:none}
+.name{min-height:5.1em}.name b{display:block;font:400 30px/1.15 Bagel,sans-serif}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+
+/* ---------- the shelf ---------- */
+.shop{background:#ecc452;overflow:hidden}
+.shop .wrap{padding-top:clamp(50px,6vw,92px);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px 60px;align-items:end;position:relative;z-index:2}
+.shop .wrap p{font-size:20px;max-width:26em}.shop .btn{margin-top:14px;background:var(--char)}.shop .btn:hover{background:#000}
+.ledge{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;margin-top:-5vw}.ledge::-webkit-scrollbar{display:none}
+.rack{position:relative;width:100%;min-width:1180px;aspect-ratio:2800/950}
+.rack>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;display:block;-webkit-mask:linear-gradient(transparent 0,#000 34%);mask:linear-gradient(transparent 0,#000 34%)}
+.rack .tag{position:absolute;transform:translateX(-50%);text-align:center;font-size:clamp(13px,1.08vw,17px);line-height:1.12;font-weight:700;white-space:nowrap;border:0;background:none;padding:6px 8px;border-radius:8px}
+.rack .tag b{display:block;font-weight:800}
+.rack .spot{position:absolute;transform:translate(-50%,-100%);display:grid;place-items:center;text-align:center;border:3px dashed rgba(35,36,40,.55);border-radius:18px;font-weight:800;font-size:clamp(14px,1.15vw,18px);line-height:1.2;text-decoration:none;padding:10px;transition:background .2s}.rack .spot:hover{background:rgba(255,255,255,.3)}
+.rack.has .spot{opacity:0;pointer-events:none}.rack:not(.has) .live{visibility:hidden}
+
+/* ---------- first night ---------- */
+.night{background:var(--cel);padding:clamp(56px,6.6vw,104px) 0 clamp(48px,5.6vw,88px);overflow:hidden}
+.night h2{color:var(--deep)}.night .wrap>p{font-size:20px;max-width:33em;margin-top:14px}
+.run{overflow-x:auto;scrollbar-width:none;margin-top:10px}.run::-webkit-scrollbar{display:none}
+.strip{position:relative;width:min(1560px,100%);min-width:1180px;margin-inline:auto}
+.strip img{display:block;width:100%}
+.steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;padding:0 3.43%;margin-top:-4.4%;list-style:none;text-align:center;position:relative}
+.steps li{font-size:17px;line-height:1.36;padding:0 10px;text-wrap:balance}.steps b{display:block;font:400 25px/1.1 Bagel,sans-serif;color:var(--deep);margin-bottom:3px}
+
+/* ---------- classes ---------- */
+.book{background:var(--cobalt);color:#fff;padding:clamp(56px,6.6vw,104px) 0}
+.book .in{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(0,1fr);gap:20px;margin-top:30px;align-items:stretch}
+.week{background:#fff;color:var(--char);border-radius:22px;padding:22px 20px 20px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0 8px}
+.day h3{font-size:17px;padding-bottom:9px;border-bottom:2px solid var(--char);margin-bottom:8px}.day{display:flex;flex-direction:column}.day .slots{position:relative;flex:1;min-height:470px}
+.slot{position:absolute;left:0;right:0;border:0;border-radius:12px;text-align:left;padding:9px 8px 8px 10px;line-height:1.16;font-size:15px;font-weight:600;overflow:hidden;transition:box-shadow .15s;display:flex;flex-direction:column}
+.slot b{display:block;font-weight:800;font-size:15.500px;margin-bottom:2px}.slot i{font-style:normal;white-space:nowrap}.slot small{margin-top:auto;font-size:14px;font-weight:600}
+.slot:hover{box-shadow:inset 0 0 0 2px var(--char)}.slot[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--char),0 0 0 3px #fff,0 0 0 6px var(--char)}
+.k-first{background:#f4ca45}.k-six{background:#2747b8;color:#fff}.k-open{background:#b9d6c0}.k-kids{background:#e9a5b0}
+.form{background:#fff;color:var(--char);border-radius:22px;padding:28px 28px 24px;display:flex;flex-direction:column;gap:14px}
+.form .bg{font-size:clamp(30px,2.7vw,40px);color:var(--cobalt)}
+.f span{display:block;font-weight:700;font-size:16px;margin-bottom:4px}.f input,.f select{width:100%;min-height:50px;border:2px solid var(--char);border-radius:12px;background:#fff;padding:9px 13px;font-size:18px}
+.tot{font-weight:800;font-size:20px;margin-top:auto}.form output{font-size:16px;line-height:1.4;font-weight:600;min-height:0}
+
+/* ---------- questions, footer ---------- */
+.asks{padding:clamp(56px,6.6vw,100px) 0}.asks dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px 48px;margin-top:32px}.asks dt{font-weight:800;font-size:21px;line-height:1.25;margin-bottom:5px}
+footer{background:var(--char);color:#fff;padding:68px 0 56px}footer .wrap{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr);gap:32px 56px}
+footer .bg{font-size:clamp(40px,5vw,74px);color:var(--butter);text-decoration:none;white-space:nowrap;display:inline-block}footer h3{font-size:18px;margin-bottom:4px}
+footer small{grid-column:1/-1;font-size:15px;line-height:1.5;color:#c4c7cd;border-top:1px solid #50535a;padding-top:20px}
+.bar{display:none}
+
+@media(max-width:1180px){.day .slots{min-height:560px}.slot{padding-inline:7px;font-size:14px}.slot b{font-size:15px}.meas{min-width:150px}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.glaze{min-height:0}}
+@media(max-width:940px){
+  body{font-size:17px}.wrap{width:calc(100% - 40px)}
+  .top{padding:13px 18px}.top nav a:not(.btn){display:none}.top nav .btn{min-height:44px;padding:10px 16px}.mark{font-size:23px;gap:9px}.mark svg{width:36px;height:36px}
+  .hero{min-height:600px;max-height:940px}.say{max-width:none;padding:4px 20px 0}h1{font-size:clamp(58px,min(19.500vw,11.600svh),150px)}.say p{margin-top:12px;max-width:23em}
+  .bench{left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:9px;border-radius:20px}.meas{grid-column:1/-1;padding:3px 6px 1px;display:flex;justify-content:space-between;gap:10px;min-width:0;font-size:16px}.meas b{font-size:16px}
+  .bench .shape{padding:0 6px;min-height:46px}.bench .btn{padding:8px 8px;min-height:50px}.bench #again{grid-column:1}.bench #toglaze{grid-column:2/-1}
+  .glaze{grid-template-columns:minmax(0,1fr)}.panel{min-height:0;height:min(68svh,560px)}.pick{padding:34px 20px 40px}.tiles{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .shop .wrap{grid-template-columns:minmax(0,1fr)}.ledge{margin-top:-20px}.rack{min-width:1120px}
+  .steps li{font-size:16px}
+  .book .in{grid-template-columns:minmax(0,1fr)}.week{grid-template-columns:minmax(0,1fr);gap:14px;padding:20px 18px}.day{display:grid;grid-template-columns:52px minmax(0,1fr);gap:0 12px;align-items:start}.day h3{border:0;padding:12px 0 0;margin:0}.day .slots{min-height:0;display:grid;gap:7px}.slot{position:static;padding:12px 14px 10px;min-height:0!important;height:auto!important;font-size:16px}.slot b{font-size:17px}.slot small{margin-top:3px;font-size:15px}.day:not(:has(.slot)){display:none}
+  .form{padding:24px 22px}
+  .asks dl{grid-template-columns:minmax(0,1fr);gap:22px}
+  footer{padding:52px 0 112px}footer .wrap{grid-template-columns:1fr 1fr}footer .wrap>div:first-child{grid-column:1/-1}footer .bg{font-size:clamp(36px,11.2vw,64px)}
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:1fr 1.6fr;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#fff;box-shadow:0 -6px 22px rgba(0,0,0,.18);transform:translateY(110%);transition:transform .3s}.bar.on{transform:none}.bar a{min-height:50px;font-size:17px}
+}
+@media(max-width:940px) and (max-height:700px){.hero{min-height:560px}h1{font-size:clamp(50px,16vw,150px)}.say p{font-size:16px;margin-top:8px}.hint{font-size:16px;padding:9px 14px}}
+@media(max-width:560px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.name b{font-size:27px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}html{scroll-behavior:auto}}
+.sample .back{color:inherit;font-weight:700;white-space:nowrap;display:inline-block;padding:3px 0;text-underline-offset:3px}
+</style>
+</head>
+<body>
+<p class="sample"><b>Sample design.</b> Pinch &amp; Pull Clay Studio is not a real business. <a class="back" href="../">Back to the portfolio</a></p>
+
+<section class="hero" id="top">
+  <div class="scene" id="scene"><picture><source media="(max-aspect-ratio:1/1)" srcset="img/wheel-tall.webp"><img src="img/wheel.webp" alt="A pottery wheel with a yellow splash pan in front of a cobalt blue wall, a water bowl and tools on the bench beside it" fetchpriority="high"></picture></div>
+  <div class="hands" id="hands"><i></i><i></i></div>
+  <header class="top">
+    <a class="mark" href="#top"><svg viewBox="0 0 42 42" aria-hidden="true"><path fill="#f4ca45" d="M8 35.500c0 2.300 5.800 4 13 4s13-1.700 13-4c0-1.200-1.500-2.200-4-2.900 3.700-3.300 6-7.500 6-12 0-4.800-2.500-8.400-5.500-11.100C28.400 7.600 28 6 28.600 4.500 26.800 3.100 24.100 2.500 21 2.500s-5.800.6-7.600 2c.6 1.500.2 3.100-1.900 5C8.500 12.200 6 15.800 6 20.600c0 4.500 2.300 8.700 6 12-2.500.7-4 1.700-4 2.900Z"/><path d="M8.200 17.200c7.500 2.700 18 2.700 25.600 0M7.200 24.200c7.900 3 19.700 3 27.600 0" fill="none" stroke="#232428" stroke-width="2" stroke-linecap="round" opacity=".85"/><ellipse cx="21" cy="5.300" rx="6.200" ry="1.600" fill="#232428"/></svg>Pinch &amp; Pull</a>
+    <nav aria-label="Main"><a href="#classes">Classes</a><a href="#glaze">Glazes</a><a href="#shelf">The shelf</a><a href="tel:+19045550163">(904) 555-0163</a><a class="btn butter" href="#classes">Book a wheel</a></nav>
+  </header>
+  <div class="say"><h1>Pull up<br>a wheel.</h1><p>A clay studio in old town Fernandina Beach. Take a class, come practice, or just buy a mug.</p></div>
+  <div class="hint" id="hint">Go on, drag the clay</div>
+  <div class="bench" role="group" aria-label="Shape the pot">
+    <button class="shape" type="button" data-s="bowl">Bowl</button><button class="shape" type="button" data-s="mug">Mug</button><button class="shape" type="button" data-s="vase">Vase</button>
+    <p class="meas" id="meas" role="status"></p>
+    <button class="btn line" type="button" id="again">Start over</button><a class="btn" id="toglaze" href="#glaze">Glaze it</a>
+  </div>
+</section>
+
+<section class="glaze" id="glaze">
+  <div class="panel" id="panel"><img class="benchpic" src="img/bench.webp" alt="A banding wheel on the glazing bench with buckets of glaze behind it"><img class="kiln" src="img/kiln.webp" alt="" loading="lazy"><div class="temp" id="temp" role="status"><b></b><span></span></div></div>
+  <div class="pick"><h2>Pick a glaze and fire it.</h2><p>Raw glaze looks like chalk. The color only shows up after a night at two thousand degrees. Choose one, fire your pot and see.</p>
+    <div class="tiles" id="tiles" role="radiogroup" aria-label="Glazes"></div><p class="name" id="gname"></p>
+    <div class="acts"><button class="btn" type="button" id="fire">Fire it</button><a class="btn" id="toshelf" href="#shelf" hidden>Put it on the shelf</a></div></div>
+</section>
+
+<section class="shop" id="shelf"><div class="wrap"><h2>On the shelf this week</h2><div><p id="shoptext">Made by the people who teach here. Stop in, or call and we will wrap one up and hold it.</p><a class="btn" id="realone" href="#classes" hidden>Book a first night</a></div></div>
+  <div class="ledge" tabindex="0" aria-label="Pots for sale"><div class="rack" id="rack"><img src="img/shelf.webp" alt="A long ash shelf against a yellow wall with mugs, bowls, vases and a pitcher in different glazes"></div></div>
+</section>
+
+<section class="night"><div class="wrap"><h2>Your first night at the wheel</h2><p>Wear something you don't mind washing and cut your nails. We do the rest of the setup, and you go home with clay on your elbows.</p></div>
+  <div class="run" tabindex="0" aria-label="One mug, from lump to finished"><div class="strip"><img src="img/board.webp" loading="lazy" alt="The same mug at seven stages on a wooden board: a lump of clay, a centered puck, an opened ring, a tall cylinder, a rounded body, a bone dry mug with a handle and a finished blue mug"><ol class="steps">
+    <li><b>6:00</b>Wedge two pounds of clay until the air is out.</li><li><b>6:15</b>Center it. This is the hard part, so we help.</li><li><b>6:35</b>Open the middle with your thumbs.</li><li><b>6:50</b>Pull the walls up, three slow passes.</li><li><b>7:20</b>Give it a belly and cut it off the wheel.</li><li><b>That week</b>We trim it, add the handle and let it dry.</li><li><b>Week three</b>Glazed, fired and ready to pick up.</li></ol></div></div>
+</section>
+
+<section class="book" id="classes"><div class="wrap"><h2>This week at the studio</h2>
+  <div class="in"><div class="week" id="week" role="group" aria-label="Class timetable"></div>
+    <div class="form"><p class="bg" id="c-name"></p><p id="c-what"></p>
+      <label class="f"><span>How many people</span><select id="f-n"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+      <label class="f"><span>Your name</span><input id="f-name" autocomplete="name"></label><label class="f"><span>Phone or email</span><input id="f-how" autocomplete="email"></label>
+      <p class="tot" id="tot"></p><button class="btn" type="button" id="send">Hold my wheel</button><output id="sent" role="status"></output></div></div>
+</div></section>
+
+<section class="asks"><div class="wrap"><h2>Before you sign up</h2><dl>
+  <div><dt>I have never done this. Is that okay?</dt><dd>That is most of the room. First nights are only for beginners, eight people at a time.</dd></div>
+  <div><dt>Do I get to keep what I make?</dt><dd>Yes. You choose one piece from the first night and we glaze it, fire it and call you when it is out.</dd></div>
+  <div><dt>Can I use my own mug in the dishwasher?</dt><dd>Yes, and the microwave. Everything we fire is food safe unless the tag says otherwise.</dd></div>
+</dl></div></section>
+
+<footer><div class="wrap"><div><h3>Call the studio</h3><a class="bg" href="tel:+19045550163">(904) 555-0163</a></div>
+  <div><h3>Where</h3><p>Two blocks up from the harbor, old town Fernandina Beach</p></div><div><h3>Open</h3><p>Every day from 10. Late on class nights.</p></div>
+  <small>Sample design, not a real business. The name, phone number, classes, prices and pots are invented. Every picture was made for this page.</small></div></footer>
+<div class="bar" id="bar"><a class="btn line" href="tel:+19045550163">Call</a><a class="btn" href="#classes">Book a wheel</a></div>
+<script src="glazes.js"></script><script src="pot.js"></script><script src="site.js"></script>
+</body>
+</html>

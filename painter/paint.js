@@ -67,8 +67,9 @@
   const ease = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
 
   async function bitmap(src){
-    const r = await fetch(src); if(!r.ok) throw new Error(src);
-    const blob = await r.blob();
+    let blob;
+    for(let n=1;!blob;n++) try{ const r = await fetch(src); if(!r.ok) throw new Error(src); blob = await r.blob(); }
+      catch(e){ if(n>3) throw e; await new Promise(ok=>setTimeout(ok,700*n)); }
     try { return await createImageBitmap(blob,{colorSpaceConversion:'none',premultiplyAlpha:'none'}); }
     catch(e){ const i=new Image(); i.src=URL.createObjectURL(blob); await i.decode(); return i; }
   }

@@ -30,6 +30,8 @@ function theme(){
 
 /* ---- live pictures ---- */
 const small=matchMedia('(max-width:940px)').matches, sfx=small?'-s':'', pics={};
+/* the house has its own phone size and loads before the other pictures, so it is ready sooner on a slow connection */
+const hs=matchMedia('(max-width:480px)').matches?'-p':sfx; let houseIn; const houseFirst=new Promise(ok=>houseIn=ok);
 const near=(el,fn)=>new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();fn()}},{rootMargin:'120% 0px'}).observe(el);
 const quiet=fn=>(...a)=>Promise.resolve().then(()=>fn(...a)).catch(e=>console.warn(e.message));
 /* Phones paint every picture in a plain canvas. Bigger screens use the graphics chip, and change to the plain canvas if it is missing or gets taken away. */
@@ -41,18 +43,22 @@ const live=(id,build)=>quiet(async()=>{
 
 const houseUp=live('#house',async(Painter,cv)=>{
   const p=new Painter(cv,{colors:S.cols,focus:[.42,.5]});
-  const [a,m]=await Promise.all([p.load('pm',`img/house-pm${sfx}.webp`,true),p.load('mask',`img/house-mask${sfx}.webp`)]);
-  p.use.a=a; p.use.m=m; p.fit(); pics.house=p; p.colors(S.cols,1);
+  const [a,m]=await Promise.all([p.load('pm',`img/house-pm${hs}.webp`,true),p.load('mask',`img/house-mask${hs}.webp`)]);
+  p.use.a=a; p.use.m=m; p.fit(); pics.house=p; p.colors(S.cols,1); soon();
   if(S.light!=='pm') light(S.light);
   return p;
 });
 const light=quiet(async l=>{
   S.light=l; $$('.light button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));
-  const p=pics.house; if(!p) return;
-  const t=await p.load(l,`img/house-${l}${sfx}.webp`); if(S.light!==l) return;
+  const p=pics.house; if(!p) return soon();
+  const t=await p.load(l,`img/house-${l}${hs}.webp`); if(S.light!==l) return;
   $('#top').classList.toggle('dusk',l==='dusk'); p.cross(t,l==='dusk'?1500:1000);
 });
 $$('.light button').forEach(b=>b.onclick=()=>light(b.dataset.l));
+/* someone picked a color before the live house arrived: say so, and the house shows it as soon as it can */
+let failed=false, soonT=0;
+function soon(){ clearTimeout(soonT); const el=$('#soon'); if(pics.house){ el.classList.remove('on'); return; }
+  soonT=setTimeout(()=>{ if(pics.house) return; el.textContent=failed?'The house did not load. Refresh to try again.':'Loading the house'; el.classList.add('on'); },250); }
 
 /* ---- choosing colors ---- */
 const wipe=$('#wipe'), coat=$('#coat'); let wiping=null, later=0;
@@ -67,7 +73,7 @@ function brushOver(hex){
 function apply(cols,names,fast){
   const wall=cols[0]!==S.cols[0]; S.cols=[...cols]; S.names=[...names];
   if(wall) fast?coatNow(cols[0]):brushOver(cols[0]);
-  theme(); tabs(); swatches(); pics.house?.colors(cols,fast?1:1000,fast?0:(small?0:150)); pics.wall?.colors(cols,fast?1:700);
+  theme(); tabs(); swatches(); if(!pics.house) soon(); pics.house?.colors(cols,fast?1:1000,fast?0:(small?0:150)); pics.wall?.colors(cols,fast?1:700);
   clearTimeout(later); later=setTimeout(()=>{ pics.can?.colors(S.cols,1); pics.house2?.colors(S.cols,1); },1100);
   parts(); slip(); caption();
 }
@@ -97,12 +103,12 @@ function wallDraw(){
   p.use.a=T['s'+a]; p.use.b=T['s'+b]; p.use.ma=a>=4?T['m'+a]:null; p.use.mb=b>=4?T['m'+b]:null; p.k=kk; p.wake();
 }
 steps.forEach((l,i)=>l.firstElementChild.onclick=()=>{ const r=prep.getBoundingClientRect(); scrollTo({top:scrollY+r.top+(r.height-innerHeight)*SPAN*(i===5?5.1:i+(i?.12:0)),behavior:calm.matches?'auto':'smooth'}); });
-near(prep,live('#wall',async(Painter,cv)=>{
+near(prep,()=>houseFirst.then(live('#wall',async(Painter,cv)=>{
   const p=new Painter(cv,{mode:'stages',colors:S.cols,focus:[small?.62:.55,.5]});
   await p.load('s0',`img/wall0${sfx}.webp`,true); p.use.a=p.tex.s0; pics.wall=p; p.fit();
   await Promise.all([...[1,2,3,4,5].map(i=>p.load('s'+i,`img/wall${i}${sfx}.webp`)),...[4,5].map(i=>p.load('m'+i,`img/wall${i}-mask${sfx}.webp`))]);
   p.colors(S.cols,1); wallDraw(); return p;
-}));
+})));
 
 /* ---- roll the bedroom wall ---- */
 const CAM=[3.62,1.36,-0.3458746,5.95], CW=864, CH=394, PXM=CW/4.5, hit=$('#hit'), held=$('#held'), pole=$('#pole'), done=$('#done');
@@ -172,8 +178,8 @@ function slip(){ const want=Object.keys(S.parts).filter(p=>S.parts[p]), row=(t,v
 $('#send').onclick=()=>{ $('#sent').textContent='This is a sample, so nothing was sent. On a real site, this ticket goes straight to the painter.'; };
 $('#form').onsubmit=e=>e.preventDefault();
 near($('#house2'),live('#house2',async(Painter,cv)=>{
-  const p=new Painter(cv,{colors:S.cols}); const [a,m]=await Promise.all([p.load('pm','img/house-pm-s.webp',true),p.load('mask','img/house-mask-s.webp')]); p.use.a=a; p.use.m=m; p.on=PART.map(x=>S.parts[x]?1:0); pics.house2=p; p.fit(); p.colors(S.cols,1);
-  const c=document.createElement('canvas'); c.width=600; c.height=540; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(await bitmap('img/house-mask-s.webp'),0,0,600,540); const d=g.getImageData(0,0,600,540).data;
+  const p=new Painter(cv,{colors:S.cols}); const [a,m]=await Promise.all([p.load('pm',`img/house-pm${hs||'-s'}.webp`,true),p.load('mask',`img/house-mask${hs||'-s'}.webp`)]); p.use.a=a; p.use.m=m; p.on=PART.map(x=>S.parts[x]?1:0); pics.house2=p; p.fit(); p.colors(S.cols,1);
+  const c=document.createElement('canvas'); c.width=600; c.height=540; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(await bitmap(`img/house-mask${hs||'-s'}.webp`),0,0,600,540); const d=g.getImageData(0,0,600,540).data;
   const under=(e,R=5)=>{ const [u,v]=p.at(e.clientX,e.clientY), n=[0,0,0]; for(let y=-R;y<=R;y+=1)for(let x=-R;x<=R;x+=1){const X=Math.round(u*600)+x,Y=Math.round(v*540)+y;if(X<0||Y<0||X>=600||Y>=540)continue;const i=(Y*600+X)*4,w=1/(1+x*x+y*y);n[0]+=d[i]*w;n[1]+=d[i+1]*w*.9;n[2]+=d[i+2]*w*1.2} const m=Math.max(...n); return m>260?n.indexOf(m):-1; };
   let h=-1; cv.onpointermove=e=>{ if(e.pointerType!=='mouse') return; const i=under(e); if(i!==h){h=i;p.ease3('hov',[0,1,2].map(j=>j===i?1:0),160);cv.title=i<0?'':PART[i]} }; cv.onpointerleave=()=>{h=-1;p.ease3('hov',[0,0,0],200)};
   cv.onclick=e=>{ let i=under(e); if(i<0) i=under(e,16); if(i<0) return; S.parts[PART[i]]=!S.parts[PART[i]]; parts(); lit(); slip(); };
@@ -184,6 +190,6 @@ near($('#can'),live('#can',async(Painter,cv)=>{ const p=new Painter(cv,{colors:S
 /* ---- page ---- */
 let tick=0; const scrolled=()=>{ if(tick) return; tick=requestAnimationFrame(()=>{ tick=0; const r=prep.getBoundingClientRect(); if(r.top<innerHeight*1.2&&r.bottom>-200) wallDraw(); const q=$('#ticket').getBoundingClientRect(); $('#bar').classList.toggle('on',scrollY>innerHeight*.9&&!(q.top<innerHeight*.5&&q.bottom>innerHeight*.4)); }); };
 addEventListener('scroll',scrolled,{passive:true}); addEventListener('resize',scrolled);
-function start(d){ if(d&&d.cols) Object.assign(S,d); coat.style.background=S.cols[0]; theme(); tabs(); swatches(); caption(); forms(); slip(); room(S.room,true); wallDraw(); scrolled(); houseUp(); }
+function start(d){ if(d&&d.cols) Object.assign(S,d); coat.style.background=S.cols[0]; theme(); tabs(); swatches(); caption(); forms(); slip(); room(S.room,true); wallDraw(); scrolled(); houseUp().then(()=>{ if(!pics.house){ failed=true; if($('#soon').classList.contains('on')) soon(); } houseIn(); }); setTimeout(houseIn,9000); }
 start();
 }

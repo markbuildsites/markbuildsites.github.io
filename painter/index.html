@@ -8,6 +8,8 @@
 <meta name="robots" content="noindex">
 <link rel="icon" href="../img/icon.png">
 <link rel="preload" href="fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="img/house-pm-p.webp" as="image" media="(max-width:480px)" fetchpriority="high">
+<link rel="preload" href="img/house-mask-p.webp" as="image" media="(max-width:480px)" fetchpriority="high">
 <style>
 @font-face{font-family:Besley;src:url(fonts/besley.woff2) format("woff2");font-weight:400 900;font-display:swap}
 @font-face{font-family:"Libre Franklin";src:url(fonts/franklin.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -77,6 +79,7 @@ h1{font-size:clamp(36px,4.05vw,62px)}
 .own{position:relative;display:inline-flex;align-items:center;padding:8px 0;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px;cursor:pointer}
 .own input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .own:focus-within{outline:3px solid #162023;outline-offset:3px;border-radius:2px}
+.soon{position:absolute;left:50%;top:44%;z-index:3;margin:0;transform:translate(-50%,-50%);background:#fff;color:#162023;border-radius:5px;box-shadow:0 8px 24px rgba(0,0,0,.24);padding:11px 18px;font-weight:600;font-size:15px;white-space:nowrap;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s;pointer-events:none}.soon.on{opacity:1;visibility:visible}
 .light{position:absolute;right:32px;bottom:28px;z-index:3;display:flex;background:#fff;color:#162023;border-radius:5px;box-shadow:0 8px 24px rgba(0,0,0,.24);padding:4px}
 .light button{border:0;background:none;min-height:44px;padding:0 16px;font-weight:600;font-size:15px;border-radius:3px}
 .light button[aria-pressed=true]{background:#162023;color:#fff}
@@ -242,14 +245,15 @@ legend,.f>span{display:block;font-weight:700;margin-bottom:8px;padding:0}
     <a class="btn" href="#ticket">Get a price in these colors</a>
   </div>
   <div class="photo" id="photo">
-    <div class="pic"><img src="img/house-pm-still.webp" alt="A white-trimmed Victorian cottage with a deep front porch, live oaks behind it and pink muhly grass in front" fetchpriority="high"><canvas id="house"></canvas></div>
+    <div class="pic"><picture><source media="(max-width:480px)" srcset="img/house-pm-still-p.webp"><source media="(max-width:940px)" srcset="img/house-pm-still-s.webp"><img src="img/house-pm-still.webp" alt="A white-trimmed Victorian cottage with a deep front porch, live oaks behind it and pink muhly grass in front" fetchpriority="high"></picture><canvas id="house"></canvas></div>
+    <p class="soon" id="soon" role="status"></p>
     <div class="light" role="group" aria-label="Time of day"><button type="button" data-l="am" aria-pressed="false">Morning</button><button type="button" data-l="pm" aria-pressed="true">Afternoon</button><button type="button" data-l="dusk" aria-pressed="false">Porch light</button></div>
   </div>
 </section>
 
 <section class="prep" id="prep">
   <div class="pin">
-    <div class="pic"><img src="img/wall0-still.webp" alt="Close view of weathered clapboards, a window and an old shutter" loading="lazy"><canvas id="wall"></canvas></div>
+    <div class="pic"><img src="img/wall0-still.webp" alt="Close view of weathered clapboards, a window and an old shutter" loading="lazy" fetchpriority="low"><canvas id="wall"></canvas></div>
     <div class="steps"><h2>Most of the job happens before the color goes on.</h2><ol id="steps"></ol></div>
   </div>
 </section>
@@ -272,7 +276,7 @@ legend,.f>span{display:block;font-weight:700;margin-bottom:8px;padding:0}
     <p>Fill in what you know. It makes the job ticket below, and that ticket is all we need to come out and look.</p>
     <div class="job">
       <div class="tap">
-        <div class="pic"><img src="img/house-pm-still.webp" alt="" loading="lazy"><canvas id="house2" role="img" aria-label="The cottage. Tap walls, trim, or the door and shutters to choose them."></canvas></div>
+        <div class="pic"><picture><source media="(max-width:480px)" srcset="img/house-pm-still-p.webp"><source media="(max-width:940px)" srcset="img/house-pm-still-s.webp"><img src="img/house-pm-still.webp" alt="" loading="lazy"></picture><canvas id="house2" role="img" aria-label="The cottage. Tap walls, trim, or the door and shutters to choose them."></canvas></div>
         <div class="parts" id="parts" role="group" aria-label="Parts to paint"></div>
       </div>
       <form id="form" novalidate>
@@ -308,7 +312,7 @@ legend,.f>span{display:block;font-weight:700;margin-bottom:8px;padding:0}
   </div>
 </footer>
 <div class="bar" id="bar"><a href="tel:+19045550142">Call</a><a href="#ticket">Get a price</a></div>
-<script src="paint.js?v=d8fe7094"></script>
-<script src="site.js?v=7f1944a6"></script>
+<script src="paint.js?v=540f41d2"></script>
+<script src="site.js?v=98e57036"></script>
 </body>
 </html>

@@ -12,7 +12,9 @@ const near=new IntersectionObserver(es=>es.forEach(e=>{ if(!e.isIntersecting) re
 const seen=new IntersectionObserver(es=>es.forEach(e=>{ e.target.on=e.isIntersecting; sync(e.target); }),{threshold:.25});
 vids.forEach(v=>{ const b=v.pp=document.createElement('button'); b.type='button'; b.className='pp';
   b.innerHTML='<svg viewBox="0 0 66 66" aria-hidden="true"><circle cx="33" cy="33" r="32" fill="#fff" stroke="#111214" stroke-width="2"/><path class="stop" d="M23 20h7v26h-7zM36 20h7v26h-7z" fill="#111214"/><path class="play" d="M26 18.5 48 33 26 47.5z" fill="#111214"/></svg>';
-  b.addEventListener('click',()=>{ const w=wanted(v); v.held=w; v.asked=!w; sync(v); }); v.after(b); near.observe(v); seen.observe(v); });
+  b.addEventListener('click',()=>{ const w=wanted(v); v.held=w; v.asked=!w; sync(v); }); v.after(b); near.observe(v); seen.observe(v);
+  /* the clip shows someone using the site, so people tap its buttons: that opens the real one, where they work */
+  const go=v.closest('section')?.querySelector('a.go'); if(go){ const a=document.createElement('a'); a.className='open'; a.href=go.getAttribute('href'); a.target=go.target; a.rel=go.rel; a.tabIndex=-1; a.setAttribute('aria-hidden','true'); v.after(a); } });
 document.addEventListener('visibilitychange',()=>vids.forEach(sync)); calm.addEventListener('change',()=>vids.forEach(sync));
 
 /* ---- the painter's room follows the paint in the clip ---- */

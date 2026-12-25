@@ -53,10 +53,13 @@ h1{position:absolute;z-index:3;left:var(--gut);bottom:calc(var(--base) + var(--u
 /* ---------- a phone playing the real page ---------- */
 .ph{position:relative;width:var(--pw);padding:calc(var(--pw)*.031);background:#111214;border-radius:calc(var(--pw)*.155);box-shadow:inset 0 0 0 1.5px #4b4d52,inset 0 0 0 4px #050506,calc(var(--pw)*.05) calc(var(--pw)*.09) calc(var(--pw)*.14) rgba(20,10,0,.30),0 2px 5px rgba(0,0,0,.30)}
 .ph video,.ph img{width:100%;aspect-ratio:624/1350;border-radius:calc(var(--pw)*.125);background:#222}
-.pp{position:absolute;inset:0;border:0;padding:0;background:none;border-radius:calc(var(--pw)*.155);cursor:pointer;-webkit-tap-highlight-color:transparent}
-.pp svg{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px;opacity:0;transform:scale(.86);transition:opacity .18s,transform .18s;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
-.pp .play,.pp.off .stop{display:none}.pp.off .play{display:block}
-.pp.off svg,.pp:focus-visible svg{opacity:1;transform:none}@media (hover:hover){.pp:hover svg{opacity:1;transform:none}}
+.ph .open{position:absolute;inset:0;border-radius:calc(var(--pw)*.155)}
+/* the models are only pictures: taps go through them to the phone and its pause button */
+.band .ware,.band .turn,.band .turn canvas,.band picture,.band>img,.band .model{pointer-events:none}
+.pots .pp{bottom:calc(var(--pw)*.62)}
+.pp{position:absolute;left:calc(100% + 8px);bottom:calc(var(--pw)*.12);width:44px;height:44px;border:0;padding:0;background:none;border-radius:50%;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pp svg{display:block;width:44px;height:44px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.28));transition:transform .15s}
+.pp .play,.pp.off .stop{display:none}.pp.off .play{display:block}@media (hover:hover){.pp:hover svg{transform:scale(1.07)}}
 .band{position:relative;overflow:hidden}
 .band h2{font-size:var(--h)}
 .words p{margin-top:.95em;max-width:27em;font-size:clamp(17px,1.32vw,21px);line-height:1.48}
@@ -271,6 +274,6 @@ footer p{max-width:62em}
 </section>
 </main>
 <footer><p>Wrackline Painting, Spoonbill Boat Tours and Pinch &amp; Pull are made-up businesses, designed to show what a site can do. Rare Geometry is real.</p></footer>
-<script src="site.js"></script>
+<script src="site.js?v=051710e0"></script>
 </body>
 </html>

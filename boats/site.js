@@ -26,7 +26,7 @@ function drawNow(){ const el=$('#now'), w=el.clientWidth,h=el.clientHeight; if(!
 
 /* ---- hero: moving water ---- */
 async function marsh(){
-  const cv=$('#marsh'), img=$('.hero picture img'); if(calm.matches) return; await img.decode().catch(()=>{}); const tall=/tall/.test(img.currentSrc);
+  if(document.hidden) return document.addEventListener('visibilitychange',marsh,{once:true}); const cv=$('#marsh'), img=$('.hero picture img'); if(calm.matches) return; await img.decode().catch(()=>{}); const tall=/tall/.test(img.currentSrc);
   const gl=cv.getContext('webgl',{antialias:false,alpha:false}); if(!gl) return; const bm=async s=>createImageBitmap(await (await fetch(s)).blob());
   const [a,m]=await Promise.all([bm(img.currentSrc),bm(tall?'img/marsh-tall-mask.webp':'img/marsh-mask.webp')]);
   const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x},p=gl.createProgram();
@@ -43,6 +43,8 @@ async function marsh(){
     gl_FragColor=vec4(c,1.); }`)); gl.linkProgram(p); gl.useProgram(p); gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); const l=gl.getAttribLocation(p,'a'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
   [a,m].forEach((b,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,b);for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)});
   const U=n=>gl.getUniformLocation(p,n); gl.uniform1i(U('i'),0); gl.uniform1i(U('m'),1); gl.uniform1f(U('hz'),HORIZON[tall?1:0]); gl.uniform1f(U('asp'),a.width/a.height); const uc=U('c'),ut=U('t'), fx=tall?.5:.62;
+  /* if the phone takes the graphics chip away, show the photo and start the water again */
+  cv.addEventListener('webglcontextlost',()=>{ on=false; const n=cv.cloneNode(); n.classList.remove('up'); cv.replaceWith(n); setTimeout(()=>marsh().catch(e=>console.warn(e.message)),600); },{once:true});
   let on=true; new IntersectionObserver(e=>{const w=on;on=e[0].isIntersecting;if(on&&!w)f()}).observe(cv); const size=()=>{const d=Math.min(devicePixelRatio||1,cv.clientWidth>1300?1.25:1.75);cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;const q=cv.width/cv.height,r=a.width/a.height;let w=1,h=1;q>r?h=r/q:w=q/r;gl.viewport(0,0,cv.width,cv.height);gl.uniform4f(uc,(1-w)*fx,1-h,w,h)}; size(); addEventListener('resize',size);
   const f=()=>{ if(!on) return; gl.uniform1f(ut,performance.now()/1000%3600); gl.drawArrays(gl.TRIANGLES,0,3); cv.classList.add('up'); requestAnimationFrame(f); }; f();
 }
@@ -112,6 +114,8 @@ $('#send').onclick=()=>{ $('#sent').textContent=S.seats.length?'This is a sample
 function all(){ planBox(); slide(); seatsBox(); cardBox(); }
 let tick=0; const scrolled=()=>{ if(tick) return; tick=requestAnimationFrame(()=>{tick=0; const q=$('#book').getBoundingClientRect(); $('#bar').classList.toggle('on',scrollY>innerHeight*.8&&!(q.top<innerHeight*.5&&q.bottom>innerHeight*.3))}); }; addEventListener('scroll',scrolled,{passive:true});
 new ResizeObserver(()=>{drawNow();slide();cardBox()}).observe(document.body); setInterval(drawNow,60000);
+/* plain canvases can come back empty after a phone has been away: draw them again, and fetch the boat again if its pictures are gone */
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) return; if(chart.ready) chart.fit(); if(!F.some(Boolean)) return; paintBoat(true); if(!bx.getImageData(boat.width>>1,boat.height*.6|0,1,1).data[3]) loadBoat().catch(e=>console.warn(e.message)); });
 function start(d){ const fresh=!(d&&d.trip); if(!fresh) Object.assign(S,d); ['name','phone'].forEach(k=>$('#f-'+k).value=S[k]); drawNow();
   if(fresh){ const first=Object.keys(TRIPS).map(k=>({k,...nextFor(k,0)})).filter(x=>x.dep).sort((a,b)=>a.dep-b.dep)[0]; S.trip=first.k; S.day=first.n; S.t=first.dep; } chart.trip=S.trip; all(); chart.load().then(()=>{chart.show(S.trip,true);clock();document.fonts.ready.then(()=>chart.over())}).catch(e=>console.warn(e.message)); marsh().catch(e=>console.warn(e.message)); }
 start();

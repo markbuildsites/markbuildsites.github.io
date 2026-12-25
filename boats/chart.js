@@ -16,7 +16,7 @@
       this.shape={}; this.buoys=[];
       for(const r of rec){ if(r.k==='route') this.routes[r.n]=this.measure(r); else if(r.k==='buoy') this.buoys.push(r); else if(r.k==='soundings') this.deep=r.p;
         else { const q=this.shape[r.k]??=new Path2D(), p=r.p; q.moveTo(p[0],p[1]); for(let i=2;i<p.length;i+=2) q.lineTo(p[i],p[i+1]); q.closePath(); } }
-      this.flats=data(fl); this.dir=data(fw); this.gl(fl); this.ready=true;
+      this.flats=data(fl); this.dir=data(fw); this.gl(this.flats); this.ready=true;
       new ResizeObserver(()=>this.fit()).observe(this.el); this.fit();
       new IntersectionObserver(e=>{this.live=e.some(x=>x.isIntersecting);this.live&&this.spin()},{rootMargin:'80px'}).observe(this.el);
     }
@@ -76,7 +76,7 @@
       else { g.beginPath(); g.moveTo(24,0); g.quadraticCurveTo(12,-10,-6,-10); g.lineTo(-22,-8); g.lineTo(-22,8); g.lineTo(-6,10); g.quadraticCurveTo(12,10,24,0); g.closePath(); g.fillStyle='#fff'; g.fill(); g.strokeStyle=COL.mag; g.lineWidth=3; g.stroke(); g.fillStyle=COL.mag; g.fillRect(-16,-6,22,12); } g.restore(); }
     at(f){ this.where=f; if(this.ready) this.over(); }
     /* water creeping over the flats */
-    gl(img){ const gl=this.G=this.wet.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false}); if(!gl) return; const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x}, p=gl.createProgram();
+    gl(img){ const gl=this.G=this.wet.getContext('webgl',{premultipliedAlpha:true,alpha:true,antialias:false}); if(!gl) return; this.wet.addEventListener('webglcontextlost',()=>this.again(),{once:true}); const sh=(t,s)=>{const x=gl.createShader(t);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x}, p=gl.createProgram();
       gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 a;varying vec2 u;uniform vec4 v;void main(){u=v.xy+(a*vec2(.5,-.5)+.5)*v.zw;gl_Position=vec4(a,0.,1.);}'));
       gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`precision highp float;varying vec2 u;uniform sampler2D t;uniform float f;
         void main(){ if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) discard; vec4 c=texture2D(t,u); float m=smoothstep(.35,.65,c.g), e=c.r/max(c.g,.2);
@@ -85,6 +85,9 @@
       gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW); const l=gl.getAttribLocation(p,'a'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
       gl.bindTexture(gl.TEXTURE_2D,gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img); for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,k,v);
       this.U={v:gl.getUniformLocation(p,'v'),f:gl.getUniformLocation(p,'f')}; }
+    /* a phone can take the graphics chip away when you switch apps: start again on a fresh canvas once the page is back */
+    async again(n=1){ this.G=null; const c=this.wet.cloneNode(); this.wet.replaceWith(c); this.wet=c; if(document.hidden) await new Promise(r=>document.addEventListener('visibilitychange',r,{once:true}));
+      await new Promise(r=>setTimeout(r,n*250)); try{ this.gl(this.flats); if(this.G) return this.fit(); }catch(e){ console.warn(e.message); } if(n<8) this.again(n+1); }
     water(){ const gl=this.G; if(!gl||!this.w) return; const {x,y,s}=this.v, W=2300,H=2772; gl.viewport(0,0,this.wet.width,this.wet.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.uniform4f(this.U.v,(x-this.w/2/s)/W,(y-this.h/2/s)/H,this.w/s/W,this.h/s/H); gl.uniform1f(this.U.f,Math.max(-.1,this.ft/6.3)); gl.drawArrays(gl.TRIANGLES,0,3); }
     /* the current: drifting lines, seaward on the ebb and landward on the flood */
     dry(x,y){ const f=this.flats, i=((y/2|0)*f.width+(x/2|0))*4; return f.data[i+1]>128&&f.data[i]/255*6.3>this.ft; }

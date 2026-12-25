@@ -32,12 +32,19 @@ function theme(){
 const small=matchMedia('(max-width:940px)').matches, sfx=small?'-s':'', pics={};
 const near=(el,fn)=>new IntersectionObserver((e,o)=>{if(e.some(x=>x.isIntersecting)){o.disconnect();fn()}},{rootMargin:'120% 0px'}).observe(el);
 const quiet=fn=>(...a)=>Promise.resolve().then(()=>fn(...a)).catch(e=>console.warn(e.message));
+/* Phones paint every picture in a plain canvas. Bigger screens use the graphics chip, and change to the plain canvas if it is missing or gets taken away. */
+const live=(id,build)=>quiet(async()=>{
+  const flat=()=>{ const c=$(id), n=c.cloneNode(); n.classList.remove('up'); c.replaceWith(n); return build(Flat,n); };
+  if(small) return build(Flat,$(id));
+  try{ const p=await build(Paintable,$(id)); if(p.lost) await flat(); else p.cv.addEventListener('webglcontextlost',quiet(flat)); }catch(e){ await flat(); }
+});
 
-const houseUp=quiet(async()=>{
-  const p=new Paintable($('#house'),{colors:S.cols,focus:[.42,.5]});
+const houseUp=live('#house',async(Painter,cv)=>{
+  const p=new Painter(cv,{colors:S.cols,focus:[.42,.5]});
   const [a,m]=await Promise.all([p.load('pm',`img/house-pm${sfx}.webp`,true),p.load('mask',`img/house-mask${sfx}.webp`)]);
   p.use.a=a; p.use.m=m; p.fit(); pics.house=p; p.colors(S.cols,1);
   if(S.light!=='pm') light(S.light);
+  return p;
 });
 const light=quiet(async l=>{
   S.light=l; $$('.light button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));
@@ -48,7 +55,8 @@ const light=quiet(async l=>{
 $$('.light button').forEach(b=>b.onclick=()=>light(b.dataset.l));
 
 /* ---- choosing colors ---- */
-const wipe=$('#wipe'), coat=$('#coat'); let wiping=null;
+const wipe=$('#wipe'), coat=$('#coat'); let wiping=null, later=0;
+function coatNow(hex){ wiping?.cancel(); wiping=null; coat.style.background=hex; }
 function brushOver(hex){
   if(wiping){ wiping.cancel(); coat.style.background=wipe.style.background; }
   if(calm.matches){ coat.style.background=hex; return; }
@@ -58,18 +66,20 @@ function brushOver(hex){
 }
 function apply(cols,names,fast){
   const wall=cols[0]!==S.cols[0]; S.cols=[...cols]; S.names=[...names];
-  if(wall) fast?coat.style.background=cols[0]:brushOver(cols[0]);
-  theme(); tabs(); swatches(); pics.house?.colors(cols,fast?1:1000,fast?0:(small?0:150)); pics.wall?.colors(cols,fast?1:700); pics.can?.colors([cols[0],cols[1],cols[2]],1);
-  recolorTicket(); caption();
+  if(wall) fast?coatNow(cols[0]):brushOver(cols[0]);
+  theme(); tabs(); swatches(); pics.house?.colors(cols,fast?1:1000,fast?0:(small?0:150)); pics.wall?.colors(cols,fast?1:700);
+  clearTimeout(later); later=setTimeout(()=>{ pics.can?.colors(S.cols,1); pics.house2?.colors(S.cols,1); },1100);
+  parts(); slip(); caption();
 }
-function pick(i,name,hex){ const c=[...S.cols],n=[...S.names]; c[i]=hex; n[i]=name; apply(c,n); }
+function pick(i,name,hex,fast){ const c=[...S.cols],n=[...S.names]; c[i]=hex; n[i]=name; apply(c,n,fast); }
 function tabs(){ $('.tabs').innerHTML=PART.map((p,i)=>`<button type="button" role="tab" id="tab${i}" aria-controls="dabs" aria-selected="${i===S.tab}" style="--c:${S.cols[i]}"><small>${p==='Door and shutters'?'Door':p}</small><b>${esc(S.names[i])}</b></button>`).join('');
   $$('.tabs button').forEach((b,i)=>b.onclick=()=>{S.tab=i;tabs();swatches();$('#tab'+i).focus()}); }
 const dab=([n,h],sel)=>`<button type="button" class="dab${pale(h)?' pale':''}" style="--c:${h}" aria-label="${n}" title="${n}" aria-pressed="${sel}" data-n="${n}" data-h="${h}"><i></i></button>`;
 function swatches(){ const box=$('#dabs'), keep=box.dataset.tab===String(S.tab)&&box.children.length;
   if(!keep){ box.innerHTML=LISTS[S.tab].map(x=>dab(x,false)).join(''); box.dataset.tab=S.tab; $$('.dab',box).forEach(b=>b.onclick=()=>pick(S.tab,b.dataset.n,b.dataset.h)); }
   $$('.dab',box).forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===S.cols[S.tab])); $('#own').value=S.cols[S.tab]; }
-$('#own').addEventListener('change',e=>pick(S.tab,'Your '+e.target.value,e.target.value));
+let own=0; const mine=(e,fast)=>{ cancelAnimationFrame(own); const v=e.target.value; own=requestAnimationFrame(()=>pick(S.tab,'Your '+v,v,fast)); };
+$('#own').addEventListener('input',e=>mine(e,true)); $('#own').addEventListener('change',e=>mine(e,true));
 $('#pair').onclick=()=>{ S.set=(S.set+1)%SETS.length; const s=SETS[S.set]; apply(s.map((n,i)=>LISTS[i].find(x=>x[0]===n)[1]),s); };
 
 /* ---- the wall, stage by stage ---- */
@@ -87,11 +97,11 @@ function wallDraw(){
   p.use.a=T['s'+a]; p.use.b=T['s'+b]; p.use.ma=a>=4?T['m'+a]:null; p.use.mb=b>=4?T['m'+b]:null; p.k=kk; p.wake();
 }
 steps.forEach((l,i)=>l.firstElementChild.onclick=()=>{ const r=prep.getBoundingClientRect(); scrollTo({top:scrollY+r.top+(r.height-innerHeight)*SPAN*(i===5?5.1:i+(i?.12:0)),behavior:calm.matches?'auto':'smooth'}); });
-near(prep,quiet(async()=>{
-  const p=new Paintable($('#wall'),{mode:'stages',colors:S.cols,focus:[small?.62:.55,.5]});
+near(prep,live('#wall',async(Painter,cv)=>{
+  const p=new Painter(cv,{mode:'stages',colors:S.cols,focus:[small?.62:.55,.5]});
   await p.load('s0',`img/wall0${sfx}.webp`,true); p.use.a=p.tex.s0; pics.wall=p; p.fit();
   await Promise.all([...[1,2,3,4,5].map(i=>p.load('s'+i,`img/wall${i}${sfx}.webp`)),...[4,5].map(i=>p.load('m'+i,`img/wall${i}-mask${sfx}.webp`))]);
-  p.colors(S.cols,1); wallDraw();
+  p.colors(S.cols,1); wallDraw(); return p;
 }));
 
 /* ---- roll the bedroom wall ---- */
@@ -103,11 +113,11 @@ const toPic=(s,t,asp)=>{const x=s*4.5-CAM[0],z=(1-t)*2.05+.95-CAM[1],f=x*Math.si
 const nap=(()=>{const c=document.createElement('canvas'),w=Math.round(.457*PXM),h=16;c.width=w;c.height=h;const g=c.getContext('2d'),d=g.createImageData(w,h);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;const edge=[...Array(h)].map(()=>[rnd()*3,rnd()*3]);
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){const e=Math.min(x-edge[y][0],w-1-x-edge[y][1]),v=Math.min(1,Math.max(0,e/1.6))*Math.min(1,Math.min(y,h-1-y)/4+.2);const i=(y*w+x)*4;d.data[i]=255;d.data[i+1]=255;d.data[i+3]=255*v*(.55+.45*rnd())}g.putImageData(d,0,0);return c})();
 let todo=null,last=null,wet=0,touched=false,shown=false,heldScale=1;
-function clearWall(){ cx.globalCompositeOperation='source-over'; cx.globalAlpha=1; cx.fillStyle='#000'; cx.fillRect(0,0,CW,CH); last=null; wet=0; }
+function clearWall(){ cx.globalCompositeOperation='source-over'; cx.globalAlpha=1; cx.fillStyle='#000'; cx.fillRect(0,0,CW,CH); pics.room?.clear?.(); last=null; wet=0; }
 function stamp(s,t){ const x=s*CW,y=t*CH; cx.globalCompositeOperation='source-over'; cx.globalAlpha=.75;
-  const put=(a,b)=>cx.drawImage(nap,a-nap.width/2+(Math.random()-.5)*1.5,b-nap.height/2);
+  const put=(a,b)=>{ const l=a-nap.width/2+(Math.random()-.5)*1.5, u=b-nap.height/2; cx.drawImage(nap,l,u); pics.room?.stroke?.(nap,l,u); };
   if(last){const d=Math.hypot(x-last[0],y-last[1]),n=Math.max(1,Math.ceil(d/4));for(let i=1;i<=n;i++)put(last[0]+(x-last[0])*i/n,last[1]+(y-last[1])*i/n)}else put(x,y); last=[x,y]; wet=performance.now(); dry(); }
-let drying=0; function dry(){ if(drying) return; const f=()=>{ drying=0; const p=pics.room; if(!p) return; const age=performance.now()-wet;
+let drying=0; function dry(){ if(drying) return; const f=()=>{ drying=0; const p=pics.room; if(!p) return; if(p.flat) return p.draw(); const age=performance.now()-wet;
     cx.globalAlpha=1; cx.globalCompositeOperation='multiply'; cx.fillStyle='rgb(255,250,255)'; cx.fillRect(0,0,CW,CH); p.feed('cov',cov); p.draw(); if(age<4200) drying=requestAnimationFrame(f); }; drying=requestAnimationFrame(f); }
 let sayAt=0; function tally(force){ const now=performance.now(); if(!todo||(!force&&now-sayAt<140)) return; sayAt=now; tx.drawImage(cov,0,0,108,49); const d=tx.getImageData(0,0,108,49).data; let n=0; for(const i of todo) if(d[i*4]>96) n++; const pc=Math.round(n/todo.length*100), name=ROOMS[S.room][0];
   done.textContent=!touched?`${name}. The wall is waiting.`:pc>=96?`${name}, wall to wall. The ladder work is ours.`:pc>=80?`${pc}% covered. Check the corners.`:`${pc}% covered in ${name}.`; }
@@ -136,8 +146,8 @@ function showHow(){ const p=pics.room,a=p.size[1]/p.size[0],t0=performance.now()
   if(calm.matches){ for(let t=0;t<2.28;t+=.02){const q=path(t);stamp(q[0],q[1])} last=null; rest(); return; }
   const f=()=>{ const q=path((performance.now()-t0)/1000); if(!q||touched){ demo=0; last=null; return; } place(...toPic(q[0],q[1],a)); if(q[2]) stamp(q[0],q[1]); else last=null; demo=requestAnimationFrame(f); }; demo=requestAnimationFrame(f); }
 $('#again').onclick=()=>{ stopDemo(); clearWall(); touched=false; pics.room?.feed('cov',cov); pics.room?.draw(); tally(true); };
-near($('#roompic'),quiet(async()=>{
-  clearWall(); const p=new Paintable($('#room'),{mode:'roll',cam:CAM,colors:[ROOMS[S.room][1],'#f3efe4',S.cols[2]],focus:[small?.60:.5,.30],zoom:small?1.12:1});
+near($('#roompic'),live('#room',async(Painter,cv)=>{
+  clearWall(); const p=new Painter(cv,{mode:'roll',cam:CAM,colors:[ROOMS[S.room][1],'#f3efe4',S.cols[2]],focus:[small?.60:.5,.30],zoom:small?1.12:1});
   const [a,m,sf,ri,rm]=await Promise.all([p.load('room',`img/room${sfx}.webp`,true),p.load('mask',`img/room-mask${sfx}.webp`),p.load('surf',`img/room-surf${sfx}.webp`),bitmap('img/roller.webp'),bitmap('img/roller-mask.webp')]);
   const lut=roller.lut=[...Array(256)].map((_,i)=>{const c=i/255;return 1.6*(c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4))}); roller.im=pixels(ri); roller.mk=pixels(rm);
   Object.assign(p.use,{a,m,sf}); p.feed('cov',cov); pics.room=p; p.fit(); new ResizeObserver(frame).observe($('#roompic')); frame(); room(S.room,true);
@@ -145,6 +155,7 @@ near($('#roompic'),quiet(async()=>{
   const grab=async s=>{const c=document.createElement('canvas');c.width=300;c.height=200;const g=c.getContext('2d');g.drawImage(await bitmap(s),0,0,300,200);return g.getImageData(0,0,300,200).data}; const [sd,md]=await Promise.all([grab('img/room-surf-s.webp'),grab('img/room-mask-s.webp')]), asp=p.size[1]/p.size[0]; todo=[];
   for(let y=0;y<49;y++)for(let x=0;x<108;x++){ const [u,v]=toPic((x+.5)/108,(y+.5)/49,asp); if(u<0||u>=1||v<0||v>=1) continue; const i=((v*200|0)*300+(u*300|0))*4; if(sd[i]>140&&md[i]<90) todo.push(y*108+x); }
   tally(true); new IntersectionObserver((e,o)=>{ if(e.some(x=>x.intersectionRatio>.5)){ o.disconnect(); if(!touched) showHow(); } },{threshold:.5}).observe($('#roompic'));
+  return p;
 }));
 
 /* ---- job ticket ---- */
@@ -158,17 +169,17 @@ function slip(){ const want=Object.keys(S.parts).filter(p=>S.parts[p]), row=(t,v
   $('#slip').innerHTML=row('Paint',want.join(', ').replace(/, ([^,]*)$/,' and $1').toLowerCase().replace(/^./,c=>c.toUpperCase()),'Nothing chosen yet')
    +row('Colors',`<div class="sw">${PART.map((p,i)=>S.parts[p]?`<span><i style="--c:${S.cols[i]}"></i>${esc(S.names[i])}</span>`:'').join('')||'To be decided'}</div>`)
    +row('House',`${S.tall}, ${S.look.toLowerCase()}`)+row('Name',f('name'),'Not filled in yet')+row('Call',f('phone')&&`${f('phone')}, ${S.when.toLowerCase()}`,`Not filled in yet, ${S.when.toLowerCase()}`)+row('Where',f('where'),'Not filled in yet')+(f('note')?row('Note',f('note')):''); $('#sent').textContent=''; }
-function recolorTicket(){ parts(); slip(); pics.house2?.colors(S.cols,1); }
 $('#send').onclick=()=>{ $('#sent').textContent='This is a sample, so nothing was sent. On a real site, this ticket goes straight to the painter.'; };
 $('#form').onsubmit=e=>e.preventDefault();
-near($('#house2'),quiet(async()=>{
-  const p=new Paintable($('#house2'),{colors:S.cols}); const [a,m]=await Promise.all([p.load('pm','img/house-pm-s.webp',true),p.load('mask','img/house-mask-s.webp')]); p.use.a=a; p.use.m=m; p.on=PART.map(x=>S.parts[x]?1:0); pics.house2=p; p.fit(); p.colors(S.cols,1);
+near($('#house2'),live('#house2',async(Painter,cv)=>{
+  const p=new Painter(cv,{colors:S.cols}); const [a,m]=await Promise.all([p.load('pm','img/house-pm-s.webp',true),p.load('mask','img/house-mask-s.webp')]); p.use.a=a; p.use.m=m; p.on=PART.map(x=>S.parts[x]?1:0); pics.house2=p; p.fit(); p.colors(S.cols,1);
   const c=document.createElement('canvas'); c.width=600; c.height=540; const g=c.getContext('2d',{willReadFrequently:true}); g.drawImage(await bitmap('img/house-mask-s.webp'),0,0,600,540); const d=g.getImageData(0,0,600,540).data;
   const under=(e,R=5)=>{ const [u,v]=p.at(e.clientX,e.clientY), n=[0,0,0]; for(let y=-R;y<=R;y+=1)for(let x=-R;x<=R;x+=1){const X=Math.round(u*600)+x,Y=Math.round(v*540)+y;if(X<0||Y<0||X>=600||Y>=540)continue;const i=(Y*600+X)*4,w=1/(1+x*x+y*y);n[0]+=d[i]*w;n[1]+=d[i+1]*w*.9;n[2]+=d[i+2]*w*1.2} const m=Math.max(...n); return m>260?n.indexOf(m):-1; };
-  let h=-1; const cv=p.cv; cv.onpointermove=e=>{ if(e.pointerType!=='mouse') return; const i=under(e); if(i!==h){h=i;p.ease3('hov',[0,1,2].map(j=>j===i?1:0),160);cv.title=i<0?'':PART[i]} }; cv.onpointerleave=()=>{h=-1;p.ease3('hov',[0,0,0],200)};
+  let h=-1; cv.onpointermove=e=>{ if(e.pointerType!=='mouse') return; const i=under(e); if(i!==h){h=i;p.ease3('hov',[0,1,2].map(j=>j===i?1:0),160);cv.title=i<0?'':PART[i]} }; cv.onpointerleave=()=>{h=-1;p.ease3('hov',[0,0,0],200)};
   cv.onclick=e=>{ let i=under(e); if(i<0) i=under(e,16); if(i<0) return; S.parts[PART[i]]=!S.parts[PART[i]]; parts(); lit(); slip(); };
+  return p;
 }));
-near($('#can'),quiet(async()=>{ const p=new Paintable($('#can'),{colors:S.cols,focus:[.5,.62]}); const s=small?'-s':''; const [a,m]=await Promise.all([p.load('can',`img/can${s}.webp`,true),p.load('mask',`img/can-mask${s}.webp`)]); p.use.a=a; p.use.m=m; pics.can=p; p.fit(); p.colors(S.cols,1); }));
+near($('#can'),live('#can',async(Painter,cv)=>{ const p=new Painter(cv,{colors:S.cols,focus:[.5,.62]}); const s=small?'-s':''; const [a,m]=await Promise.all([p.load('can',`img/can${s}.webp`,true),p.load('mask',`img/can-mask${s}.webp`)]); p.use.a=a; p.use.m=m; pics.can=p; p.fit(); p.colors(S.cols,1); return p; }));
 
 /* ---- page ---- */
 let tick=0; const scrolled=()=>{ if(tick) return; tick=requestAnimationFrame(()=>{ tick=0; const r=prep.getBoundingClientRect(); if(r.top<innerHeight*1.2&&r.bottom>-200) wallDraw(); const q=$('#ticket').getBoundingClientRect(); $('#bar').classList.toggle('on',scrollY>innerHeight*.9&&!(q.top<innerHeight*.5&&q.bottom>innerHeight*.4)); }); };
